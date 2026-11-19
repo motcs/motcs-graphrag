@@ -11,7 +11,7 @@ description = 'motcs-graphrag'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(26)
+        languageVersion = JavaLanguageVersion.of(27)
     }
 }
 
@@ -36,7 +36,7 @@ configurations {
 jib {
     from {
         // 仅当设置了 DOCKER_SDK_IMAGE 时才指定基础镜像；未设置时不覆盖 Jib 默认行为，避免 null 报错
-        def sdkImage = System.getenv("DOCKER_SDK_IMAGE")
+        def sdkImage = "crpi-1n7ke1gnjuhshhwc.cn-zhangjiakou.personal.cr.aliyuncs.com/motcs/amazoncorretto:27"
         if (sdkImage) {
             image = sdkImage
         }
