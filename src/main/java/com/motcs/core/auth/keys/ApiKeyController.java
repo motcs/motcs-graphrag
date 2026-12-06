@@ -27,7 +27,6 @@ import java.util.Map;
  * @author <a href="https://github.com/motcs">motcs</a>
  * @since 2026-09-09 星期三
  */
-@Log4j2
 @RestController
 @RequestMapping("/keys/v1")
 @RequiredArgsConstructor

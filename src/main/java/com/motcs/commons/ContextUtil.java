@@ -29,6 +29,12 @@ import java.util.stream.Collectors;
 @Component
 public final class ContextUtil implements InitializingBean {
 
+    /**
+     * 排序字段只允许字母、数字、下划线和点，避免拼接进 SQL 造成注入
+     */
+    private static final java.util.regex.Pattern SORT_FIELD_PATTERN =
+            java.util.regex.Pattern.compile("[A-Za-z0-9_$.]+");
+
     private static final List<String> SKIP_CRITERIA_KEYS = List.of("extend", "createdTime", "updatedTime", "creator");
 
     public static ObjectMapper OBJECT_MAPPER;
@@ -111,6 +117,10 @@ public final class ContextUtil implements InitializingBean {
         }
         StringJoiner sortSql = new StringJoiner(",");
         for (Sort.Order order : sort) {
+            if (!SORT_FIELD_PATTERN.matcher(order.getProperty()).matches()) {
+                throw com.motcs.commons.annotation.RestServerException
+                        .withMsg("排序字段不合法：" + order.getProperty());
+            }
             String sortedPropertyName = convertSortJsonProperty(order);
             String sortedProperty = order.isIgnoreCase() ? "lower(" + sortedPropertyName + ")" : sortedPropertyName;
             if (StringUtils.hasLength(prefix)) {
