@@ -117,31 +117,43 @@ public final class ContextUtil implements InitializingBean {
         }
         StringJoiner sortSql = new StringJoiner(",");
         for (Sort.Order order : sort) {
-            if (!SORT_FIELD_PATTERN.matcher(order.getProperty()).matches()) {
-                throw com.motcs.commons.annotation.RestServerException
-                        .withMsg("排序字段不合法：" + order.getProperty());
+            for (String property : splitSortProperty(order.getProperty())) {
+                String sortedPropertyName = convertSortJsonProperty(property);
+                String sortedProperty = order.isIgnoreCase() ? "lower(" + sortedPropertyName + ")" : sortedPropertyName;
+                if (StringUtils.hasLength(prefix)) {
+                    sortedProperty = prefix + "." + sortedProperty;
+                }
+                sortSql.add(sortedProperty + (order.isAscending() ? " ASC" : " DESC"));
             }
-            String sortedPropertyName = convertSortJsonProperty(order);
-            String sortedProperty = order.isIgnoreCase() ? "lower(" + sortedPropertyName + ")" : sortedPropertyName;
-            if (StringUtils.hasLength(prefix)) {
-                sortedProperty = prefix + "." + sortedProperty;
-            }
-            sortSql.add(sortedProperty + (order.isAscending() ? " ASC" : " DESC"));
         }
         return " ORDER BY " + sortSql;
     }
 
-    private static String convertSortJsonProperty(Sort.Order order) {
-        if (order.getProperty().startsWith("extend.") || order.getProperty().startsWith("data.")) {
-            String[] keys = StringUtils.delimitedListToStringArray(order.getProperty(), ".");
+    /**
+     * 排序属性支持 sortNo,id 这种逗号分隔的多字段写法，逐段校验后返回
+     */
+    private static String[] splitSortProperty(String property) {
+        String[] properties = StringUtils.delimitedListToStringArray(property, ",");
+        for (String item : properties) {
+            if (!SORT_FIELD_PATTERN.matcher(item).matches()) {
+                throw com.motcs.commons.annotation.RestServerException
+                        .withMsg("排序字段不合法：" + property);
+            }
+        }
+        return properties;
+    }
+
+    private static String convertSortJsonProperty(String property) {
+        if (property.startsWith("extend.") || property.startsWith("data.")) {
+            String[] keys = StringUtils.delimitedListToStringArray(property, ".");
             String sortedProperty = CaseFormat.LOWER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, keys[0]); // json 字段
             int lastIndex = keys.length - 1;
             if (lastIndex > 0) {
-                sortedProperty = sortedProperty + "->>'" + order.getProperty().replace(keys[0], "$") + "'";
+                sortedProperty = sortedProperty + "->>'" + property.replace(keys[0], "$") + "'";
             }
             return sortedProperty;
         }
-        return CaseFormat.LOWER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, order.getProperty());
+        return CaseFormat.LOWER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, property);
     }
 
     public static Criteria build(Object object, Collection<String> skipKeys) {
